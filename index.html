@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="en" data-style="skai">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Details Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ==========================================================================
+   1. Tokens
+   --k  multiplies every demo duration (1 normally, 5 in slow motion)
+   --m  multiplies every demo distance (1 normally, 0 for reduced motion)
+   ========================================================================== */
+:root {
+  --k: 1;
+  --m: 1;
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --ink: #0E1A40;
+  --muted: #566086;
+  --line: #E1E4EA;
+  --page: #FFFFFF;
+  --wash: #F5F6FA;
+  --page-focus: #3557C5;
+  --font-body: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+html.slow { --k: 5; }
+
+/* SKAI: blue panels, slanted orange buttons, Chakra Petch */
+html[data-style="skai"] {
+  --font-head: 'Chakra Petch', 'Outfit', system-ui, sans-serif;
+  --accent: #FCA01B;
+  --accent-deep: #8A5200;
+  --accent-soft: #FFF1D9;
+
+  --hero-bg: #021748;
+  --hero-ink: #FFFFFF;
+  --hero-muted: #B9CBF2;
+  --hero-focus: #FFFFFF;
+
+  --panel-bg: linear-gradient(180deg, #0B36AB, #031F60);
+  --panel-flat: #031F60;
+  --panel-border: 1.5px solid #64A4D4;
+  --panel-radius: 20px;
+  --panel-ink: #FFFFFF;
+  --panel-muted: #B9CBF2;
+  --dots: radial-gradient(rgba(100, 164, 212, 0.22) 1.2px, transparent 1.7px);
+  --focus: #FFFFFF;
+
+  --card-bg: #1243BC;
+  --card-line: #64A4D4;
+  --card-ink: #FFFFFF;
+  --card-radius: 12px;
+  --chip-bg: rgba(3, 31, 96, 0.6);
+  --key-bg: rgba(252, 160, 27, 0.18);
+  --key-ink: #FCA01B;
+  --pop-bg: #0A2F96;
+  --pop-shadow: 0 18px 30px -12px rgba(1, 10, 40, 0.6);
+  --badge-ink: #031F60;
+  --star: #FCA01B;
+
+  --btn-face: #FCA01B;
+  --btn-edge: #B96D00;
+  --btn-ink: #031F60;
+  --edge-h: 9px;
+
+  --right-bg: #0F7A45;
+  --right-line: #6BE3A4;
+  --right-ink: #FFFFFF;
+  --wrong-bg: #FFCB45;
+  --wrong-line: #FFE9A8;
+  --wrong-ink: #3A2800;
+
+  --digit-w: 0.65em;
+}
+
+/* Segments: light panels, rounded navy buttons, Outfit */
+html[data-style="seg"] {
+  --font-head: 'Outfit', system-ui, sans-serif;
+  --accent: #3557C5;
+  --accent-deep: #3557C5;
+  --accent-soft: #E9EDFB;
+
+  --hero-bg: #E9EDF8;
+  --hero-ink: #0E1A40;
+  --hero-muted: #566086;
+  --hero-focus: #3557C5;
+
+  --panel-bg: #F3F4F6;
+  --panel-flat: #F3F4F6;
+  --panel-border: 3px solid #0E1A40;
+  --panel-radius: 24px;
+  --panel-ink: #0E1A40;
+  --panel-muted: #566086;
+  --dots: none;
+  --focus: #3557C5;
+
+  --card-bg: #FFFFFF;
+  --card-line: #E1E4EA;
+  --card-ink: #0E1A40;
+  --card-radius: 16px;
+  --chip-bg: #FFFFFF;
+  --key-bg: #E9EDFB;
+  --key-ink: #3557C5;
+  --pop-bg: #FFFFFF;
+  --pop-shadow: 0 0 0 1px rgb(3 31 96 / 0.05), 0 1px 2px rgb(3 31 96 / 0.08),
+                0 6px 12px -4px rgb(3 31 96 / 0.12), 0 22px 36px -14px rgb(3 31 96 / 0.24);
+  --badge-ink: #FFFFFF;
+  --star: #F4B400;
+
+  --btn-face: #0E1A40;
+  --btn-edge: #050B22;
+  --btn-ink: #FFFFFF;
+  --edge-h: 7px;
+
+  --right-bg: #E3F6EA;
+  --right-line: #1E9E5A;
+  --right-ink: #0B4A2A;
+  --wrong-bg: #FFF3D1;
+  --wrong-line: #E2A200;
+  --wrong-ink: #5A3F00;
+
+  --digit-w: 0.66em;
+}
+
+/* ==========================================================================
+   2. Page
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  font: 400 17px/1.55 var(--font-body);
+  color: var(--ink);
+  background: var(--page);
+}
+h1, h2, h3, p, ol, ul, figure { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+svg { display: block; }
+:focus-visible { outline: 3px solid var(--page-focus); outline-offset: 3px; }
+.panel :focus-visible { outline-color: var(--focus); }
+
+.wrap { max-width: 1240px; margin-inline: auto; padding-inline: clamp(16px, 4vw, 40px); }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Header */
+.hero { background: var(--hero-bg); color: var(--hero-ink); --page-focus: var(--hero-focus); }
+.hero-grid {
+  display: grid;
+  gap: 40px;
+  padding-block: clamp(36px, 7vw, 88px);
+  align-items: center;
+}
+h1 {
+  font: 700 clamp(2.75rem, 6.2vw, 4.75rem)/0.98 var(--font-head);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lede {
+  margin-top: 24px;
+  max-width: 34ch;
+  font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+  line-height: 1.45;
+  color: var(--hero-muted);
+}
+.hero-switch { margin-top: 32px; display: grid; gap: 10px; justify-items: start; }
+.switch-help { font-size: 0.95rem; color: var(--hero-muted); max-width: 36ch; text-wrap: balance; }
+.switch {
+  display: inline-flex; align-items: center; gap: 12px;
+  min-height: 48px; padding: 0 18px 0 8px;
+  border: 1.5px solid currentColor; border-radius: 999px;
+  background: none; cursor: pointer;
+  font: 600 1.05rem/1 var(--font-body);
+}
+.switch-track {
+  position: relative; width: 52px; height: 32px; border-radius: 999px;
+  background: color-mix(in srgb, currentColor 28%, transparent);
+  transition: background 160ms ease-out;
+}
+.switch-thumb {
+  position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--hero-ink);
+  transition: transform 200ms var(--ease-out-strong);
+}
+.switch[aria-checked="true"] .switch-track { background: var(--accent); }
+.switch[aria-checked="true"] .switch-thumb { transform: translateX(20px); background: #FFFFFF; }
+@media (min-width: 900px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: 56px; }
+}
+
+/* Sticky menu */
+.menu {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 10px; }
+.menu-spacer { flex: 1 1 0; min-width: 0; }
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px;
+  border: 1.5px solid var(--ink); border-radius: 999px;
+  background: #FFFFFF; color: var(--ink);
+  font: 600 0.95rem/1 var(--font-body);
+  cursor: pointer;
+}
+.ui-btn[aria-pressed="true"], .ui-btn[aria-expanded="true"] { background: var(--ink); color: #FFFFFF; }
+@media (hover: hover) { .ui-btn:hover { background: var(--ink); color: #FFFFFF; } }
+.ui-btn .pill {
+  padding: 3px 7px; border-radius: 999px; font-size: 0.8rem;
+  background: var(--accent); color: var(--badge-ink);
+}
+.ui-btn:not([aria-pressed="true"]) .pill { display: none; }
+.caret { width: 10px; height: 10px; transition: transform 200ms var(--ease-out-strong); }
+[aria-expanded="true"] > .caret { transform: rotate(180deg); }
+
+.styles { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 999px; background: #FFFFFF; }
+.styles button {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: none; font: 600 0.95rem/1 var(--font-body); cursor: pointer;
+}
+.styles button[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
+
+.jump { position: relative; }
+.jump-current { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jump-panel {
+  position: absolute; top: calc(100% + 10px); left: 0; z-index: 2;
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 150px); overflow-y: auto;
+  padding: 10px;
+  background: #FFFFFF; border-radius: 18px;
+  box-shadow: 0 0 0 1px rgb(3 31 96 / 0.07), 0 1px 2px rgb(3 31 96 / 0.08),
+              0 8px 16px -4px rgb(3 31 96 / 0.14), 0 28px 48px -16px rgb(3 31 96 / 0.3);
+  /* grows from the button that opened it, closes faster than it opens */
+  transform-origin: 60px -32px;
+  transform: scale(0.9); opacity: 0; visibility: hidden;
+  transition: transform 150ms ease-in, opacity 150ms ease-in, visibility 0s linear 150ms;
+}
+.jump.open > .jump-panel {
+  transform: none; opacity: 1; visibility: visible;
+  transition: transform 280ms var(--ease-out-strong), opacity 200ms ease-out, visibility 0s;
+}
+.jump-panel ol, .jump-panel ul { display: grid; gap: 2px; }
+.jump-panel a {
+  display: flex; align-items: center; min-height: 44px; padding: 6px 12px;
+  border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 500;
+}
+.jump-panel a[aria-current="true"] { background: var(--accent-soft); color: var(--accent-deep); }
+@media (hover: hover) { .jump-panel a:hover { background: var(--wash); } }
+.jump-group { padding: 12px 12px 4px; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+@media (min-width: 620px) {
+  .jump-panel ol, .jump-panel ul { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 520px) {
+  .jump-current, .slow-long { display: none; }
+  .ui-btn { padding: 0 14px; }
+  .styles button { padding: 0 12px; }
+}
+@media (max-width: 359px) {
+  .menu-row { gap: 5px; }
+  .menu .ui-btn { padding: 0 10px; font-size: 0.88rem; }
+  .styles button { padding: 0 8px; font-size: 0.88rem; }
+}
+@media (min-width: 521px) { .jump-short, .slow-short { display: none; } }
+
+/* Sections */
+.detail { border-top: 1px solid var(--line); }
+.detail:first-of-type { border-top: 0; }
+.detail-grid { display: grid; gap: 28px; padding-block: clamp(44px, 6vw, 80px); }
+.detail-text, .detail-demo { min-width: 0; }
+h2 {
+  font: 700 clamp(1.6rem, 2.6vw, 2.15rem)/1.1 var(--font-head);
+  text-wrap: balance;
+}
+.what { margin-top: 14px; max-width: 46ch; }
+.fit { margin-top: 20px; padding-left: 16px; border-left: 4px solid var(--fit); max-width: 46ch; }
+.fit strong { display: block; font-weight: 700; }
+.fit--yes { --fit: #1E9E5A; }
+.fit--some { --fit: #E2A200; }
+.fit--rare { --fit: #9AA3B8; }
+@media (min-width: 1080px) {
+  .detail-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 56px; }
+}
+
+.group { border-top: 1px solid var(--line); background: var(--wash); }
+.group .wrap { padding-block: 40px; }
+.group p { margin-top: 10px; max-width: 60ch; color: var(--muted); }
+
+.pair { display: grid; gap: 20px; }
+.stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.stage figcaption {
+  display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 4px 10px;
+  min-height: 2.9em; font-size: 0.92rem; line-height: 1.3; color: var(--muted);
+}
+.tag { padding: 3px 11px; border-radius: 999px; font-weight: 600; background: #EEF0F5; color: var(--muted); }
+@media (min-width: 620px) {
+  /* captions share one row and panels share the next, so both panels line up */
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; row-gap: 10px; }
+  .stage { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+}
+.a .tag { background: var(--accent-soft); color: var(--accent-deep); }
+.curve { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
+.lib-note { font-size: 0.92rem; color: var(--muted); }
+.lib-note:empty { display: none; }
+.range { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; font-size: 0.95rem; }
+.range input { width: min(220px, 46vw); height: 44px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.range output { min-width: 5ch; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+.drawer { margin-top: 16px; border: 1px solid var(--line); border-radius: 16px; background: #FFFFFF; }
+.drawer summary {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 0 16px;
+  font-weight: 600; cursor: pointer; border-radius: 16px; list-style: none;
+}
+.drawer summary::-webkit-details-marker { display: none; }
+.drawer summary::before {
+  content: ""; width: 8px; height: 8px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform 200ms var(--ease-out-strong);
+}
+.drawer[open] summary::before { transform: rotate(45deg); }
+.drawer-body { display: grid; gap: 20px; padding: 4px 16px 16px; }
+.snip { min-width: 0; }
+.snip-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.snip-head h3 { font: 600 1rem/1.2 var(--font-body); }
+.copy { min-height: 44px; }
+.prompt { padding: 14px 16px; border-radius: 12px; background: var(--wash); }
+pre {
+  margin: 0; padding: 16px; border-radius: 12px;
+  background: #0E1A40; color: #E6EBFA;
+  font: 13.5px/1.6 var(--font-code);
+  overflow-x: auto; tab-size: 2;
+}
+@media (max-width: 619px) { pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
+
+.foot { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.95rem; }
+.foot .wrap { padding-block: 32px; }
+
+/* ==========================================================================
+   3. Game parts, shared by the quiz and the demos
+   A parent carries .b (before) or .a (after).
+   ========================================================================== */
+.panel {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: var(--panel-bg);
+  border: var(--panel-border);
+  border-radius: var(--panel-radius);
+  color: var(--panel-ink);
+}
+.panel::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: var(--dots); background-size: 24px 24px;
+}
+.scene { display: grid; place-items: center; min-height: 264px; padding: 20px; }
+.scene--light { --panel-bg: #F3F4F6; --panel-ink: #0E1A40; --dots: none; }
+.scene--flat { --panel-bg: var(--panel-flat); --dots: none; }
+.scene-tip { position: absolute; top: 16px; left: 20px; right: 20px; font-size: 0.92rem; color: var(--panel-muted); }
+
+/* Replay: a stage without .run hides whatever is about to enter */
+.stage:not(.run) [data-enter] { visibility: hidden; }
+
+/* --- Main button -------------------------------------------------------- */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  height: 50px; padding: 0 28px; margin-bottom: var(--edge-h);
+  border: 0; background: none; cursor: pointer; user-select: none; -webkit-user-select: none;
+  font: 700 1.08rem/1 var(--font-head); color: var(--btn-ink); white-space: nowrap;
+}
+.btn-shape { display: none; }
+.btn-label { position: relative; display: block; }
+
+/* Segments: rounded, the edge is a solid box-shadow */
+[data-style="seg"] .btn { background: var(--btn-face); border-radius: 16px; }
+[data-style="seg"] .a .btn {
+  box-shadow: 0 7px 0 var(--btn-edge);
+  transition: transform calc(180ms * var(--k)) ease-out, box-shadow calc(180ms * var(--k)) ease-out;
+}
+[data-style="seg"] .a .btn:active,
+[data-style="seg"] .a .btn.is-pressed {
+  transform: translateY(calc(7px * var(--m)));
+  box-shadow: 0 0 0 var(--btn-edge);
+  transition-duration: calc(60ms * var(--k));
+}
+
+/* SKAI: slanted. Face and edge are two SVG paths and only the face moves. */
+[data-style="skai"] .btn { padding: 0 36px; letter-spacing: 0.02em; }
+[data-style="skai"] .btn-shape {
+  display: block; position: absolute; left: 0; top: 0;
+  width: 100%; height: calc(100% + 9px); overflow: visible;
+}
+.btn-shape .face { fill: var(--btn-face); }
+.btn-shape .edge { fill: var(--btn-edge); }
+[data-style="skai"] .b .btn .edge { display: none; }
+[data-style="skai"] .a .btn .face,
+[data-style="skai"] .a .btn .btn-label { transition: transform calc(180ms * var(--k)) ease-out; }
+[data-style="skai"] .a .btn:active .face,
+[data-style="skai"] .a .btn:active .btn-label,
+[data-style="skai"] .a .btn.is-pressed .face,
+[data-style="skai"] .a .btn.is-pressed .btn-label {
+  transform: translateY(calc(9px * var(--m)));
+  transition-duration: calc(60ms * var(--k));
+}
+
+/* --- Question card and answers ------------------------------------------ */
+.qcard {
+  max-width: 100%; padding: 16px 20px;
+  background: var(--card-bg); border: 2px solid var(--card-line); border-radius: var(--card-radius);
+  color: var(--card-ink);
+}
+.question { font: 600 1.25rem/1.25 var(--font-head); }
+.a .question { text-wrap: balance; }
+[data-style="seg"] .b .qcard { box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3); }
+[data-style="seg"] .a .qcard {
+  box-shadow: 0 0 0 1px rgb(3 31 96 / 0.05), 0 1px 2px rgb(3 31 96 / 0.08),
+              0 6px 12px -4px rgb(3 31 96 / 0.12), 0 22px 36px -14px rgb(3 31 96 / 0.24);
+}
+
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.opts--col { grid-template-columns: 1fr; max-width: 280px; }
+.opt {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 52px; padding: 8px 12px;
+  text-align: left; font: 500 1rem/1.2 var(--font-body);
+  color: var(--card-ink); background: var(--card-bg);
+  border: 2px solid var(--card-line); border-radius: var(--card-radius);
+  cursor: pointer;
+}
+.opt-key {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+  font: 700 0.9rem/1 var(--font-head); background: var(--key-bg); color: var(--key-ink);
+}
+.opt-text { min-width: 0; overflow-wrap: anywhere; }
+.opt-mark { display: none; margin-left: auto; align-items: center; flex: none; }
+.nq { display: none; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+.tick { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.tick path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+@media (hover: hover) { .opt:not(.right):not(.wrong):hover { border-color: var(--accent); } }
+
+/* --- Entrances ---------------------------------------------------------- */
+@keyframes enter { from { opacity: 0; transform: translateY(calc(var(--enter-y, 110px) * var(--m))); } }
+@keyframes rise { from { opacity: 0; transform: translateY(calc(16px * var(--m))); } }
+@keyframes appear { from { opacity: 0; transform: scale(calc(1 - 0.1 * var(--m))); } }
+@keyframes from-zero { from { transform: scale(0); } }
+
+.a.run [data-enter="card"] { animation: enter calc(450ms * var(--k)) var(--ease-out-strong) backwards; }
+#ease .b.run [data-enter="card"] { animation: enter calc(450ms * var(--k)) ease-in-out backwards; }
+.a.run [data-enter="rise"] {
+  animation: rise calc(300ms * var(--k)) var(--ease-out-strong) backwards;
+  animation-delay: calc(var(--i) * 60ms * var(--k));
+}
+.a.run [data-enter="badge"] { animation: appear calc(260ms * var(--k)) var(--ease-out-strong) backwards; }
+#zero .b.run [data-enter="badge"] { animation: from-zero calc(260ms * var(--k)) ease backwards; }
+
+/* --- Right and wrong ---------------------------------------------------- */
+@keyframes pop { 40% { transform: scale(calc(1 + 0.04 * var(--m))); } }
+@keyframes shake {
+  20% { transform: translateX(calc(-7px * var(--m))); }
+  45% { transform: translateX(calc(6px * var(--m))); }
+  70% { transform: translateX(calc(-3px * var(--m))); }
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+.b .opt.right { background: #1FA45A; border-color: #1FA45A; color: #FFFFFF; }
+.b .opt.wrong { background: #E5484D; border-color: #E5484D; color: #FFFFFF; }
+.a .opt.right {
+  background: var(--right-bg); border-color: var(--right-line); color: var(--right-ink);
+  animation: pop calc(320ms * var(--k)) var(--ease-out-strong) 0s;
+}
+.a .opt.wrong {
+  background: var(--wrong-bg); border-color: var(--wrong-line); color: var(--wrong-ink);
+  animation: shake calc(340ms * var(--k)) ease-out 0s;
+}
+.opt.right .opt-key, .opt.wrong .opt-key { background: rgba(255, 255, 255, 0.35); color: inherit; }
+.a .opt.right .opt-mark, .a .opt.wrong .opt-mark { display: inline-flex; }
+.a .opt.right .tick path { animation: draw calc(300ms * var(--k)) ease-out calc(120ms * var(--k)) forwards; }
+.a .opt.wrong .tick { display: none; }
+.a .opt.wrong .nq { display: inline; }
+.fb { min-height: 1.5em; font-weight: 500; line-height: 1.35; }
+
+/* --- Timer, score, badge ------------------------------------------------ */
+.timer, .score {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  padding: 9px 14px; border-radius: 999px;
+  background: var(--chip-bg); border: 1.5px solid var(--card-line);
+  font: 700 1.2rem/1 var(--font-head); color: var(--panel-ink); white-space: nowrap;
+}
+.timer svg, .score svg { width: 20px; height: 20px; flex: none; }
+.score svg { color: var(--star); }
+/* every digit sits in a box of the same width */
+.a .timer .digit, .a .score .digit { display: inline-block; width: var(--digit-w); text-align: center; }
+.hud { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; }
+.hud .timer, .hud .score { font-size: 1.45rem; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 8px 13px; border-radius: 999px;
+  background: var(--accent); color: var(--badge-ink);
+  font: 700 1rem/1 var(--font-head); white-space: nowrap;
+}
+.badge svg { width: 18px; height: 18px; }
+.badge--big { padding: 14px 22px; font-size: 1.4rem; gap: 10px; }
+.badge--big svg { width: 28px; height: 28px; }
+
+/* --- Round and icon buttons --------------------------------------------- */
+.hintbtn, .iconbtn {
+  position: relative; display: grid; place-items: center; flex: none; padding: 0;
+  background: var(--card-bg); border: 2px solid var(--card-line); color: var(--key-ink);
+  cursor: pointer;
+}
+.hintbtn { width: 60px; height: 60px; border-radius: 50%; }
+.hintbtn svg { width: 30px; height: 30px; }
+.iconbtn { width: 48px; height: 48px; border-radius: 14px; }
+.iconbtn .icon { position: absolute; inset: 0; margin: auto; width: 26px; height: 26px; }
+.iconbtn--big { width: 88px; height: 88px; border-radius: 24px; }
+.iconbtn--big .icon { width: 46px; height: 46px; }
+
+/* Icon swap. Before: instant. After: cross-fade with scale and blur. */
+.iconbtn .icon-off, .iconbtn.is-off .icon-on { opacity: 0; }
+.iconbtn.is-off .icon-off { opacity: 1; }
+.a .iconbtn .icon {
+  transition: opacity calc(180ms * var(--k)) ease-out,
+              transform calc(220ms * var(--k)) var(--ease-out-strong),
+              filter calc(180ms * var(--k)) ease-out;
+}
+.a .iconbtn .icon-off, .a .iconbtn.is-off .icon-on { transform: scale(calc(1 - 0.4 * var(--m))); filter: blur(3px); }
+.a .iconbtn.is-off .icon-off { transform: none; filter: none; }
+
+/* --- Hint pop-up: grows from the bulb ----------------------------------- */
+.hintwrap { position: relative; width: 60px; height: 60px; flex: none; }
+.scene > .hintwrap { position: absolute; left: 20px; bottom: 20px; }
+.hint-popup {
+  position: absolute; left: 0; bottom: calc(100% + 16px); z-index: 4;
+  width: 232px; max-width: calc(100vw - 96px);
+  display: grid; gap: 2px; padding: 12px 14px;
+  background: var(--pop-bg); border: 1.5px solid var(--card-line); border-radius: 16px;
+  box-shadow: var(--pop-shadow); color: var(--card-ink); font-size: 0.98rem; line-height: 1.35;
+  /* a point measured from the pop-up: the centre of the 60px bulb, 16px below */
+  transform-origin: 30px calc(100% + 46px);
+  transform: scale(calc(1 - 0.4 * var(--m)));
+  opacity: 0; visibility: hidden;
+  transition: transform calc(150ms * var(--k)) ease-in, opacity calc(150ms * var(--k)) ease-in,
+              visibility 0s linear calc(150ms * var(--k));
+}
+.open > .hint-popup {
+  transform: none; opacity: 1; visibility: visible;
+  transition: transform calc(280ms * var(--k)) var(--ease-out-strong),
+              opacity calc(200ms * var(--k)) ease-out, visibility 0s;
+}
+#origin .b .hint-popup { transform-origin: 50% 50%; }
+
+/* --- Centred pop-up: opens in 280ms, closes in 150ms -------------------- */
+.popwrap {
+  position: absolute; inset: 0; z-index: 5;
+  display: grid; place-items: center; padding: 16px;
+  background: rgba(2, 16, 56, 0); visibility: hidden;
+  transition: background calc(150ms * var(--k)) ease-in, visibility 0s linear calc(280ms * var(--k));
+}
+.popwrap.open {
+  background: rgba(2, 16, 56, 0.45); visibility: visible;
+  transition: background calc(200ms * var(--k)) ease-out, visibility 0s;
+}
+.popup {
+  display: grid; gap: 10px; justify-items: center; text-align: center;
+  width: min(250px, 100%); padding: 18px 16px 12px;
+  background: var(--pop-bg); border: 1.5px solid var(--card-line); border-radius: 20px;
+  box-shadow: var(--pop-shadow); color: var(--card-ink); line-height: 1.35;
+  opacity: 0; visibility: hidden;
+  transform: translateY(calc(24px * var(--m))) scale(calc(1 - 0.04 * var(--m)));
+  transition: transform calc(150ms * var(--k)) ease-in, opacity calc(150ms * var(--k)) ease-in,
+              visibility 0s linear calc(150ms * var(--k));
+}
+.open > .popup {
+  opacity: 1; visibility: visible; transform: none;
+  transition: transform calc(280ms * var(--k)) var(--ease-out-strong),
+              opacity calc(200ms * var(--k)) ease-out, visibility 0s;
+}
+.popup-title { font: 700 1.3rem/1.1 var(--font-head); }
+/* Before, in the fast-exits demo: the same 280ms both ways */
+#exits .b .popup {
+  transition: transform calc(280ms * var(--k)) ease, opacity calc(280ms * var(--k)) ease,
+              visibility 0s linear calc(280ms * var(--k));
+}
+#exits .b .open > .popup {
+  transition: transform calc(280ms * var(--k)) ease, opacity calc(280ms * var(--k)) ease, visibility 0s;
+}
+.pausebtn {
+  position: absolute; top: 16px; left: 16px;
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 46px; padding: 0 16px 0 12px;
+  background: var(--card-bg); border: 2px solid var(--card-line); border-radius: 999px;
+  color: var(--card-ink); font: 600 1rem/1 var(--font-body); cursor: pointer;
+}
+.pausebtn svg { width: 20px; height: 20px; color: var(--key-ink); }
+
+/* ==========================================================================
+   4. The quiz in the header
+   ========================================================================== */
+.quiz { --enter-y: 36px; display: grid; gap: 14px; padding: 18px; width: 100%; min-width: 0; }
+.quiz-top { display: flex; align-items: center; gap: 10px; }
+.quiz-count { flex: 1 1 0; min-width: 0; font-weight: 600; font-size: 0.98rem; line-height: 1.2; color: var(--panel-muted); }
+.quiz .qcard { min-height: 96px; display: grid; align-items: center; }
+.quiz .question { font-size: clamp(1.15rem, 2.2vw, 1.4rem); }
+.quiz-fb { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.quiz-fb .fb { flex: 1 1 0; min-width: 0; }
+.quiz .badge { visibility: hidden; }
+.quiz .badge.show { visibility: visible; }
+.quiz.a .badge.show { animation: appear calc(260ms * var(--k)) var(--ease-out-strong) backwards; }
+.quiz-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.quiz .hint-popup { width: 270px; }
+/* Details off: everything is instant */
+.quiz.b .hint-popup, .quiz.b .popup, .quiz.b .popwrap { transition: none; transform: none; }
+@media (max-width: 400px) {
+  .quiz { padding: 14px; }
+  .quiz .opts { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   5. Demo-only parts
+   ========================================================================== */
+/* Nested corners */
+.frame {
+  --radius: 32px;
+  padding: var(--gap, 12px);
+  border-radius: var(--radius);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 1px rgb(3 31 96 / 0.06), 0 8px 16px -6px rgb(3 31 96 / 0.2);
+}
+.pic {
+  display: grid; place-items: center; width: 150px; height: 150px;
+  background: linear-gradient(160deg, #23B5A9, #0B36AB); color: #FFFFFF;
+}
+.pic svg { width: 64px; height: 64px; }
+.b .frame > * { border-radius: var(--radius); }
+.a .frame > * { border-radius: calc(var(--radius) - var(--gap, 12px)); }
+
+/* Layered shadows */
+.lift-card {
+  display: grid; gap: 4px; width: min(220px, 100%); padding: 20px;
+  background: #FFFFFF; border-radius: 18px; color: #0E1A40;
+}
+.lift-card strong { font: 700 1.2rem/1.2 var(--font-head); }
+.lift-card span { color: #566086; line-height: 1.35; }
+@keyframes lift { 35%, 65% { transform: translateY(calc(-14px * var(--m))); } }
+.lift-card.lifting { animation: lift calc(900ms * var(--k)) ease-in-out; }
+.b .lift-card { box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35); }
+.a .lift-card {
+  box-shadow:
+    0 0 0 1px rgb(3 31 96 / 0.05),
+    0 1px 2px rgb(3 31 96 / 0.08),
+    0 6px 12px -4px rgb(3 31 96 / 0.12),
+    0 22px 36px -14px rgb(3 31 96 / 0.24);
+}
+
+/* Balanced headings: the slider sets --qw on the pair */
+#balance .qcard { width: min(var(--qw, 9999px), 100%); }
+
+/* Feedback demo */
+.fbdemo { display: grid; gap: 12px; width: 100%; justify-items: center; }
+.fbdemo .fb { min-height: 2.7em; text-align: center; max-width: 280px; }
+
+/* GSAP: mission complete */
+.win { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.stars { display: flex; gap: 8px; }
+.star { width: 52px; height: 52px; color: var(--star); }
+.star:nth-child(2) { width: 64px; height: 64px; margin-top: -10px; }
+.win-title { font: 700 1.6rem/1.1 var(--font-head); }
+.win-score { display: flex; align-items: baseline; gap: 10px; font-weight: 500; color: var(--panel-muted); }
+.score-n { min-width: 3ch; font: 700 2rem/1 var(--font-head); color: var(--panel-ink); text-align: left; }
+.a .score-n .digit { display: inline-block; width: var(--digit-w); text-align: center; }
+
+/* Vanta: title screen */
+.title-screen { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.title-name { font: 700 clamp(1.9rem, 4vw, 2.5rem)/1 var(--font-head); }
+.title-sub { color: var(--panel-muted); margin-bottom: 10px; }
+#vanta .scene { min-height: 300px; }
+
+/* Lenis: learning path */
+#lenis .scene { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 14px; }
+#lenis .btn { align-self: center; }
+.path {
+  position: relative; height: 232px; overflow-y: auto;
+  border-radius: 12px; background: color-mix(in srgb, var(--panel-ink) 8%, transparent);
+}
+.path ol { display: grid; gap: 8px; padding: 12px; }
+.path li {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px;
+  background: var(--card-bg); border: 2px solid var(--card-line); border-radius: var(--card-radius);
+  color: var(--card-ink); font-weight: 500; line-height: 1.2;
+}
+.path li b {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--key-bg); color: var(--key-ink); font: 700 0.95rem/1 var(--font-head);
+}
+.path li.mine { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.path li small { margin-left: auto; font-size: 0.82rem; font-weight: 700; color: var(--key-ink); white-space: nowrap; }
+
+/* ==========================================================================
+   6. Reduced motion: keep the fades, remove the movement
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  :root { --m: 0; }
+  @keyframes from-zero { from { opacity: 0; } }
+  [data-style="seg"] .a .btn:active,
+  [data-style="seg"] .a .btn.is-pressed { box-shadow: 0 7px 0 var(--btn-edge); }
+  .a .btn:active, .a .btn.is-pressed { opacity: 0.8; }
+  .switch-thumb, .caret, .drawer summary::before { transition: none; }
+  .jump-panel { transform: none; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Icons, used with <use href="#i-name"> -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>
+  </symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9.5v5h4l5 4v-13l-5 4H3z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>
+  </symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9.5v5h4l5 4v-13l-5 4H3z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.3 1.8M9.5 2.5h5"/>
+  </symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor">
+    <rect x="5.5" y="4.5" width="4.5" height="15" rx="1.5"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.5"/>
+  </symbol>
+  <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>
+  </symbol>
+</svg>
+
+<!-- ======================================================================
+     Header: title, one sentence, and the playable quiz
+     ====================================================================== -->
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Design Details Library</h1>
+      <p class="lede">Twelve small interface details and three animation libraries for our learning games and skill missions, each with a working before and after.</p>
+      <div class="hero-switch">
+        <button class="switch" id="details-switch" type="button" role="switch" aria-checked="true">
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span>Details <span id="details-state">on</span></span>
+        </button>
+        <p class="switch-help">Play the quiz, then switch the details off and play it again.</p>
+      </div>
+    </div>
+
+    <div class="quiz panel a run" id="quiz" role="group" aria-label="Sample quiz">
+      <div class="quiz-top">
+        <button class="iconbtn is-off" id="quiz-sound" type="button" aria-pressed="false" aria-label="Sound">
+          <svg class="icon icon-on" aria-hidden="true"><use href="#i-sound"/></svg>
+          <svg class="icon icon-off" aria-hidden="true"><use href="#i-mute"/></svg>
+        </button>
+        <span class="quiz-count" id="quiz-count">Question 1 of 4</span>
+        <div class="timer">
+          <svg aria-hidden="true"><use href="#i-clock"/></svg>
+          <span class="timer-n" id="quiz-timer" role="timer" data-secs="45"></span>
+        </div>
+      </div>
+
+      <div class="qcard" data-enter="card"><p class="question" id="quiz-question"></p></div>
+      <div class="opts" id="quiz-opts"></div>
+
+      <div class="quiz-fb">
+        <p class="fb" id="quiz-fb" aria-live="polite"></p>
+        <span class="badge" id="quiz-badge"><svg aria-hidden="true"><use href="#i-star"/></svg>+10</span>
+      </div>
+
+      <div class="quiz-bottom">
+        <div class="hintwrap">
+          <button class="hintbtn" type="button" aria-expanded="false" aria-label="Hint">
+            <svg aria-hidden="true"><use href="#i-bulb"/></svg>
+          </button>
+          <div class="hint-popup" role="status"><strong>Hint</strong><span id="quiz-hint"></span></div>
+        </div>
+        <button class="btn" id="quiz-next" type="button"><span class="btn-label">Next</span></button>
+      </div>
+
+      <div class="popwrap" id="timeup">
+        <div class="popup" role="alertdialog" aria-label="Time is up">
+          <strong class="popup-title">Time is up</strong>
+          <p>No rush. Have another go.</p>
+          <button class="btn" type="button" data-close><span class="btn-label">Keep going</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ======================================================================
+     Sticky menu
+     ====================================================================== -->
+<nav class="menu" aria-label="Details">
+  <div class="wrap menu-row">
+    <div class="jump" id="jump">
+      <button class="ui-btn" id="jump-btn" type="button" aria-expanded="false" aria-controls="jump-panel">
+        <span class="jump-short">Details</span>
+        <span class="jump-current" id="jump-current">Jump to a detail</span>
+        <svg class="caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="jump-panel" id="jump-panel">
+        <ol>
+          <li><a href="#buttons">Tactile buttons</a></li>
+          <li><a href="#ease">Strong ease-out</a></li>
+          <li><a href="#stagger">Staggered entrances</a></li>
+          <li><a href="#origin">Pop-ups that grow from their button</a></li>
+          <li><a href="#zero">Entrances that never start from zero</a></li>
+          <li><a href="#exits">Fast exits, slower entrances</a></li>
+          <li><a href="#corners">Matching nested corners</a></li>
+          <li><a href="#shadows">Layered shadows</a></li>
+          <li><a href="#numbers">Steady timer and score numbers</a></li>
+          <li><a href="#balance">Balanced headings</a></li>
+          <li><a href="#icons">Smooth icon swaps</a></li>
+          <li><a href="#feedback">Right and wrong answer feedback</a></li>
+        </ol>
+        <p class="jump-group">Bonus libraries</p>
+        <ul>
+          <li><a href="#gsap">GSAP: a timed celebration</a></li>
+          <li><a href="#vanta">Vanta: a living background</a></li>
+          <li><a href="#lenis">Lenis: smooth scrolling</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <span class="menu-spacer"></span>
+
+    <div class="styles" role="group" aria-label="Style">
+      <button type="button" data-set-style="skai" aria-pressed="true">SKAI</button>
+      <button type="button" data-set-style="seg" aria-pressed="false">Segments</button>
+    </div>
+    <button class="ui-btn" id="slow-btn" type="button" aria-pressed="false">
+      <span class="slow-long">Slow motion</span><span class="slow-short">Slow</span>
+      <span class="pill">5× slower</span>
+    </button>
+  </div>
+</nav>
+
+<main>
+
+<!-- 1 ==================================================================== -->
+<section class="detail" id="buttons">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Tactile buttons</h2>
+      <p class="what">The button has a solid edge under it. Press, and the face drops onto that edge, then springs back when you let go.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> Use it on SKAI’s Next and Let’s Investigate buttons. Segments 3, 4 and 7 already press down like this; Segment 2’s main button only moves 1px.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Flat. Nothing moves when you press.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> Press and hold: the face drops onto its edge.</figcaption>
+          <div class="scene panel">
+            <button class="btn" type="button"><span class="btn-label">Next</span></button>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Give the main button a solid darker edge below it. On :active, move the face down by the full height of the edge in 60ms, and return in 180ms.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>.btn {
+  box-shadow: 0 7px 0 #B96D00;             /* the solid edge */
+  transition: transform 180ms ease-out,    /* slower release */
+              box-shadow 180ms ease-out;
+}
+.btn:active {
+  transform: translateY(7px);              /* travel = edge height */
+  box-shadow: 0 0 0 #B96D00;               /* the edge is covered */
+  transition-duration: 60ms;               /* instant press */
+}
+
+/* Slanted SKAI shape: draw face and edge as two SVG paths
+   and move only the face. box-shadow can't follow the slant. */
+.key:active .face { transform: translateY(9px); }</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 2 ==================================================================== -->
+<section class="detail" id="ease">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Strong ease-out</h2>
+      <p class="what">Both cards travel the same distance in the same 450ms. A quarter of the way through, the plain curve has covered 13% of the distance and the strong one 78%, so it feels like it answers at once.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> Use it when a question card, panel or picture arrives. Many moves in the segments still use plain ease.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span>
+            <svg class="curve" viewBox="0 0 44 44" aria-hidden="true"><path d="M2 42C18.8 42 25.2 2 42 2"/></svg> ease-in-out
+          </figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span>
+            <svg class="curve" viewBox="0 0 44 44" aria-hidden="true"><path d="M2 42C11.2 2 14.8 2 42 2"/></svg> cubic-bezier(0.23, 1, 0.32, 1)
+          </figcaption>
+          <div class="scene panel">
+            <div class="qcard" data-enter="card"><p class="question">Which planet is the hottest?</p></div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">For anything entering the screen, use cubic-bezier(0.23, 1, 0.32, 1) instead of ease or ease-in-out. Keep it under 500ms and animate only transform and opacity.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>:root { --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1); }
+
+.card { animation: enter 450ms var(--ease-out-strong) backwards; }
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(110px); }
+}</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 3 ==================================================================== -->
+<section class="detail" id="stagger">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Staggered entrances</h2>
+      <p class="what">Answers arrive 60ms apart, so the eye reads them from top to bottom instead of meeting one block.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> Use it on SKAI’s four answers and the avatar picker. Segment 4 already staggers its cards. Keep the whole wait under 300ms, and let kids tap straight away.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> All four at once.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> 60ms apart, each rising 16px.</figcaption>
+          <div class="scene panel">
+            <div class="opts opts--col">
+              <button class="opt" type="button" data-enter="rise" style="--i:0"><span class="opt-key">A</span><span class="opt-text">Mercury</span></button>
+              <button class="opt" type="button" data-enter="rise" style="--i:1"><span class="opt-key">B</span><span class="opt-text">Venus</span></button>
+              <button class="opt" type="button" data-enter="rise" style="--i:2"><span class="opt-key">C</span><span class="opt-text">Mars</span></button>
+              <button class="opt" type="button" data-enter="rise" style="--i:3"><span class="opt-key">D</span><span class="opt-text">Jupiter</span></button>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Make the answer options enter one after another, 60ms apart, each rising 16px with a fade over 300ms. They must be tappable from the start.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>.option {
+  animation: rise 300ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  animation-delay: calc(var(--i) * 60ms);   /* --i: 0, 1, 2, 3 */
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+}</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 4 ==================================================================== -->
+<section class="detail" id="origin">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Pop-ups that grow from their button</h2>
+      <p class="what">The hint grows out of the bulb you tapped and shrinks back into it, so a child can see where it came from.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> Use it on SKAI’s Hint, sound and information pop-ups. A pop-up nobody tapped for, such as “Time is up”, should still grow from the centre.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Grows from its own centre.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> Grows from the bulb and shrinks back into it.</figcaption>
+          <div class="scene panel">
+            <p class="scene-tip">Tap the bulb.</p>
+            <div class="hintwrap">
+              <button class="hintbtn" type="button" aria-expanded="false" aria-label="Hint">
+                <svg aria-hidden="true"><use href="#i-bulb"/></svg>
+              </button>
+              <div class="hint-popup" role="status"><strong>Hint</strong><span>It isn’t the planet closest to the Sun.</span></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Set the hint pop-up’s transform-origin to the centre of the button that opened it, so it scales out of the button and back into it.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>.hint-popup {
+  /* a point measured from the pop-up: the button's centre */
+  transform-origin: 30px calc(100% + 46px);
+  transform: scale(0.6);
+  opacity: 0;
+}
+.open > .hint-popup { transform: none; opacity: 1; }</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 5 ==================================================================== -->
+<section class="detail" id="zero">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Entrances that never start from zero</h2>
+      <p class="what">Real things don’t appear out of nothing. Starting at 90% size with a fade looks solid, while starting at zero looks like a glitch.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> Use it on score badges, stars and avatars as they appear. Segment 4’s Hint button starts at 60%, which is a good playful middle for kids.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Starts at 0% size.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> Starts at 90% size with a fade.</figcaption>
+          <div class="scene panel">
+            <div class="badge badge--big" data-enter="badge"><svg aria-hidden="true"><use href="#i-star"/></svg>+10 points</div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Never animate from scale(0). Start the badge at scale(0.9) with opacity 0 and finish in 260ms.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>.badge { animation: appear 260ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+
+@keyframes appear {
+  from { transform: scale(0.9); opacity: 0; }   /* not scale(0) */
+}</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 6 ==================================================================== -->
+<section class="detail" id="exits">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Fast exits, slower entrances</h2>
+      <p class="what">Opening takes 280ms so the change is clear. Closing takes 150ms, because the child has already decided to move on.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> Use it on the SKAI Hint panel and on the Pause pop-up in the segments.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> 280ms to open, 280ms to close.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> 280ms to open, 150ms to close.</figcaption>
+          <div class="scene panel">
+            <button class="pausebtn" type="button" aria-expanded="false"><svg aria-hidden="true"><use href="#i-pause"/></svg>Pause</button>
+            <div class="popwrap">
+              <div class="popup" role="dialog" aria-label="Paused">
+                <strong class="popup-title">Paused</strong>
+                <p>Your score is safe.</p>
+                <button class="btn" type="button" data-close><span class="btn-label">Resume</span></button>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Give the pop-up different timings: 280ms strong ease-out to open, 150ms ease-in to close.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>.popup {                                    /* closing */
+  opacity: 0;
+  transform: translateY(24px) scale(0.96);
+  transition: transform 150ms ease-in, opacity 150ms ease-in;
+}
+.popup.open {                               /* opening */
+  opacity: 1;
+  transform: none;
+  transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1),
+              opacity 200ms ease-out;
+}</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 7 ==================================================================== -->
+<section class="detail" id="corners">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Matching nested corners</h2>
+      <p class="what">The inner corner is the outer corner minus the gap: 32&nbsp;−&nbsp;12&nbsp;=&nbsp;20. The white frame then keeps an even width around every curve.</p>
+      <p class="fit fit--some"><strong>Fits sometimes</strong> Use it where the gap is small, such as picture frames and avatar tiles. SKAI’s question panel has a wide gap around its answers, so it doesn’t need it.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Inner corner 32px, the same as the outer one.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> <span id="corner-sum">Inner corner 32 − 12 = 20px.</span></figcaption>
+          <div class="scene panel">
+            <div class="frame"><div class="pic"><svg aria-hidden="true"><use href="#i-star"/></svg></div></div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls">
+        <button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button>
+        <label class="range">Gap <input type="range" id="corner-gap" min="4" max="24" step="1" value="12"> <output id="corner-out" for="corner-gap">12px</output></label>
+      </div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">When a rounded box sits inside another, set the inner radius to the outer radius minus the padding.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>.frame {
+  --radius: 32px;
+  --gap: 12px;
+  border-radius: var(--radius);
+  padding: var(--gap);
+}
+.frame > * { border-radius: calc(var(--radius) - var(--gap)); }</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 8 ==================================================================== -->
+<section class="detail" id="shadows">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Layered shadows</h2>
+      <p class="what">One grey shadow looks like a smudge. Several soft ones, tinted with the page’s own navy, look like light falling on a card.</p>
+      <p class="fit fit--some"><strong>Fits sometimes</strong> Use it on the white cards in the segments. It barely shows on SKAI’s dark blue screens, where the outline does that job.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> One grey shadow.</figcaption>
+          <div class="scene scene--light panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> Four soft navy layers.</figcaption>
+          <div class="scene scene--light panel">
+            <div class="lift-card"><strong>Stage 4</strong><span>Fractions on a number line</span></div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Replace the single black shadow with four layers tinted navy: a hairline, a tight contact shadow, a mid shadow and a wide soft one.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>.card {
+  box-shadow:
+    0 0 0 1px        rgb(3 31 96 / 0.05),   /* hairline */
+    0 1px 2px        rgb(3 31 96 / 0.08),   /* contact */
+    0 6px 12px -4px  rgb(3 31 96 / 0.12),   /* mid */
+    0 22px 36px -14px rgb(3 31 96 / 0.24);  /* ambient */
+}</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 9 ==================================================================== -->
+<section class="detail" id="numbers">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Steady timer and score numbers</h2>
+      <p class="what">Every digit gets the same width, so the timer stops shaking from side to side as it counts.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> SKAI’s timer and scores need it. SKAI’s number font, Chakra Petch, has no equal-width digits, so the usual one-line fix does nothing there. Segments 2, 3 and 7 already have steady numbers.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Each digit has its own width.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> Every digit sits in a box of the same width.</figcaption>
+          <div class="scene panel">
+            <div class="hud">
+              <div class="timer"><svg aria-hidden="true"><use href="#i-clock"/></svg><span class="timer-n" role="timer" data-secs="120"></span></div>
+              <div class="score"><svg aria-hidden="true"><use href="#i-star"/></svg><span class="score-live">0</span></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Keep the timer’s digits the same width so it never shifts. Check that the font supports tabular-nums; if it doesn’t, put each digit in a fixed-width box.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>/* Fonts that include equal-width digits, such as Inter */
+.timer { font-variant-numeric: tabular-nums; }
+
+/* Fonts that don't, such as Chakra Petch */
+.timer .digit {
+  display: inline-block;
+  width: 0.65em;
+  text-align: center;
+}</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 10 =================================================================== -->
+<section class="detail" id="balance">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Balanced headings</h2>
+      <p class="what">The browser evens out the lines, so a question doesn’t end with one lonely word.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> Use it on every question and instruction. Segments 3 and 7 already use it; Segments 2 and 4 could add it with one line.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Default wrapping.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> text-wrap: balance</figcaption>
+          <div class="scene panel">
+            <div class="qcard"><p class="question">Which of these animals sleeps standing up in the wild?</p></div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls">
+        <button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button>
+        <label class="range">Card width <input type="range" id="balance-w" min="180" max="400" step="2" value="300"> <output id="balance-out" for="balance-w">300px</output></label>
+      </div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Add text-wrap: balance to headings and questions.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>h1, h2, .question { text-wrap: balance; }</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 11 =================================================================== -->
+<section class="detail" id="icons">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Smooth icon swaps</h2>
+      <p class="what">Both icons sit in the same place. One shrinks and fades as the other grows in, so it reads as one control changing.</p>
+      <p class="fit fit--some"><strong>Fits sometimes</strong> Use it on sound and pause controls. It’s too quiet for anything a child must notice while playing.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Instant swap.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> Cross-fade with a small scale and blur.</figcaption>
+          <div class="scene panel">
+            <button class="iconbtn iconbtn--big" type="button" aria-pressed="true" aria-label="Sound">
+              <svg class="icon icon-on" aria-hidden="true"><use href="#i-sound"/></svg>
+              <svg class="icon icon-off" aria-hidden="true"><use href="#i-mute"/></svg>
+            </button>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Stack the two icons in the same spot and cross-fade them over about 200ms with a small scale and blur, instead of swapping them instantly.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>.icon {
+  position: absolute;
+  transition: opacity 180ms ease-out,
+              transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+              filter 180ms ease-out;
+}
+.icon.hidden { opacity: 0; transform: scale(0.6); filter: blur(3px); }</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 12 =================================================================== -->
+<section class="detail" id="feedback">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Right and wrong answer feedback</h2>
+      <p class="what">A right answer bounces and draws a tick. A wrong one gives a small shake and says what to do next. Colour is never the only clue.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> Use it on every SKAI question. It follows the rule your segments already have: a wrong answer is amber, never red.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Colour only, and red for wrong.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> Tick, bounce, shake and words. Amber for wrong.</figcaption>
+          <div class="scene panel">
+            <div class="fbdemo">
+              <div class="opts opts--col">
+                <button class="opt" type="button" data-no><span class="opt-key">A</span><span class="opt-text">Mercury</span><span class="opt-mark"><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="nq">Not quite</span></span></button>
+                <button class="opt" type="button" data-ok><span class="opt-key">B</span><span class="opt-text">Venus</span><span class="opt-mark"><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="nq">Not quite</span></span></button>
+              </div>
+              <p class="fb" aria-live="polite"></p>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls"><button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button></div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">For a right answer, show green, a drawn tick, a 4% bounce and a short reason. For a wrong one, show amber (not red), a small 340ms shake and “Not quite”. Never rely on colour alone.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>.option.right { animation: pop 320ms cubic-bezier(0.23, 1, 0.32, 1); }
+.option.wrong { animation: shake 340ms ease-out; }
+
+@keyframes pop   { 40% { transform: scale(1.04); } }
+@keyframes shake {
+  20% { transform: translateX(-7px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-3px); }
+}</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- Bonus libraries ====================================================== -->
+<div class="group">
+  <div class="wrap">
+    <h2>Bonus libraries</h2>
+    <p>Three libraries for the moments plain CSS can’t handle. Each one loads only when you scroll close to it, so the rest of the page stays fast.</p>
+  </div>
+</div>
+
+<section class="detail" id="gsap">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>GSAP: a timed celebration</h2>
+      <p class="what">GSAP plays several moves in order on one timeline: the stars land, the title rises, then the score counts up. CSS alone makes that hard to time.</p>
+      <p class="fit fit--yes"><strong>Fits our games</strong> Use it when a SKAI mission or a segment stage is finished. Segments 3, 4 and 7 already include GSAP, so there it adds nothing to download.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Everything appears at once.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> One GSAP timeline: stars, title, score.</figcaption>
+          <div class="scene panel">
+            <div class="win" data-enter="plain">
+              <div class="stars" aria-hidden="true">
+                <svg class="star" viewBox="0 0 24 24"><use href="#i-star"/></svg>
+                <svg class="star" viewBox="0 0 24 24"><use href="#i-star"/></svg>
+                <svg class="star" viewBox="0 0 24 24"><use href="#i-star"/></svg>
+              </div>
+              <p class="win-title">Mission complete</p>
+              <p class="win-score">Score <b class="score-n">120</b></p>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls">
+        <button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button>
+        <span class="lib-note" role="status"></span>
+      </div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Use one GSAP timeline for the mission complete screen: three stars land 0.14s apart with back.out, the title rises, then the score counts from 0 to 120. Keep it under 2 seconds and skip the movement when reduced motion is on.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>const score = { n: 0 };
+
+gsap.timeline()
+  .from('.star', { scale: 0.4, y: -40, rotation: -40, opacity: 0,
+                   duration: 0.5, stagger: 0.14, ease: 'back.out(2)' })
+  .from('.title', { y: 16, opacity: 0, duration: 0.35, ease: 'power3.out' }, '-=0.2')
+  .to(score, { n: 120, duration: 0.7, ease: 'power2.out',
+               onUpdate: () => scoreEl.textContent = Math.round(score.n) }, '&lt;');</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="detail" id="vanta">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Vanta: a living background</h2>
+      <p class="what">Vanta draws a moving 3D background behind the page. This one is a network of points, like the pattern already on SKAI’s question screen.</p>
+      <p class="fit fit--some"><strong>Fits sometimes</strong> Use it on a SKAI title or lobby screen. Keep it away from questions, where movement pulls the eye. It loads about 630 KB before compression and keeps drawing, so test it on the tablets kids use.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> Flat colour.</figcaption>
+          <div class="scene scene--flat panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> Vanta NET, drawn only while it is on screen.</figcaption>
+          <div class="scene scene--flat panel">
+            <div class="title-screen">
+              <p class="title-name">Star Lab</p>
+              <p class="title-sub">Mission 4: the hottest planet</p>
+              <button class="btn" type="button"><span class="btn-label">Start mission</span></button>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <div class="controls">
+        <button class="ui-btn" type="button" data-play id="vanta-toggle">Stop the background</button>
+        <span class="lib-note" role="status"></span>
+      </div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Add a Vanta NET background to the title screen only, in our navy and orange. Start it when the screen is visible, destroy it when it is not, and leave a flat colour if reduced motion is on or WebGL is missing.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js">&lt;/script>
+&lt;script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js">&lt;/script>
+
+&lt;script>
+const background = VANTA.NET({
+  el: '#title-screen',
+  color: 0xFCA01B,
+  backgroundColor: 0x031F60,
+  points: 8,
+  mouseControls: false
+});
+
+// When leaving the screen, run: background.destroy();
+&lt;/script></code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="detail" id="lenis">
+  <div class="wrap detail-grid">
+    <div class="detail-text">
+      <h2>Lenis: smooth scrolling</h2>
+      <p class="what">Lenis makes a mouse wheel glide instead of stepping, and turns a jump into a smooth travel, so you keep your place.</p>
+      <p class="fit fit--rare"><strong>Rarely fits</strong> Our game screens don’t scroll, and Lenis leaves touch scrolling as it is by default. Save it for a long learning path or home page used on a laptop.</p>
+    </div>
+    <div class="detail-demo">
+      <div class="pair">
+        <figure class="stage b run">
+          <figcaption><span class="tag">Before</span> The wheel steps and the jump cuts.</figcaption>
+          <div class="scene panel" data-copy></div>
+        </figure>
+        <figure class="stage a run">
+          <figcaption><span class="tag">After</span> The wheel glides and the jump travels.</figcaption>
+          <div class="scene panel">
+            <div class="path" tabindex="0" role="region" aria-label="Learning path">
+              <ol>
+                <li id="stage-1" data-stage="1"><b>1</b>Counting stars</li>
+                <li id="stage-2" data-stage="2"><b>2</b>Shapes around us</li>
+                <li id="stage-3" data-stage="3"><b>3</b>How plants eat</li>
+                <li id="stage-4" data-stage="4"><b>4</b>Planet facts</li>
+                <li id="stage-5" data-stage="5"><b>5</b>Number lines</li>
+                <li id="stage-6" data-stage="6" class="mine"><b>6</b>Fractions<small>You are here</small></li>
+                <li id="stage-7" data-stage="7"><b>7</b>Push and pull</li>
+                <li id="stage-8" data-stage="8"><b>8</b>The water cycle</li>
+                <li id="stage-9" data-stage="9"><b>9</b>Simple circuits</li>
+                <li id="stage-10" data-stage="10"><b>10</b>Final mission</li>
+              </ol>
+            </div>
+            <button class="btn" type="button" data-jump><span class="btn-label">Jump to my stage</span></button>
+          </div>
+        </figure>
+      </div>
+      <div class="controls">
+        <button class="ui-btn" type="button" data-play><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Play both together</button>
+        <span class="lib-note" role="status"></span>
+      </div>
+      <details class="drawer">
+        <summary>Code and prompt</summary>
+        <div class="drawer-body">
+          <div class="snip">
+            <div class="snip-head"><h3>Prompt</h3><button class="ui-btn copy" type="button">Copy prompt</button></div>
+            <p class="prompt">Add Lenis to the learning path page only. Use it for the “jump to my stage” button too, and turn it off when reduced motion is on.</p>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><h3>Code</h3><button class="ui-btn copy" type="button">Copy code</button></div>
+<pre><code>const lenis = new Lenis({
+  wrapper: document.querySelector('.path'),       // leave out for the whole page
+  content: document.querySelector('.path ol'),
+  autoRaf: true
+});
+
+lenis.scrollTo('#stage-6', { duration: 1 });</code></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">The fonts and the three bonus libraries load from the internet. Everything else is in this one file.</div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------------------------------------------------------------------
+     Helpers
+     --------------------------------------------------------------------- */
+  const root = document.documentElement;
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = () => reduceMq.matches;
+  const k = () => (root.classList.contains('slow') ? 5 : 1);   // matches --k in the CSS
+
+  const LIBS = {
+    gsap: 'https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js',
+    three: 'https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js',
+    vanta: 'https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js',
+    lenis: 'https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js'
+  };
+  const loading = {};
+  function loadScript(src) {
+    if (!loading[src]) {
+      loading[src] = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = () => { delete loading[src]; s.remove(); reject(new Error('Could not load ' + src)); };
+        document.head.append(s);
+      });
+    }
+    return loading[src];
+  }
+  /* Calls on() when el comes close to the screen and off() when it leaves. */
+  function whileNear(el, on, off, margin) {
+    new IntersectionObserver(entries => {
+      entries.forEach(e => (e.isIntersecting ? on() : off && off()));
+    }, { rootMargin: margin }).observe(el);
+  }
+  const note = (id, text) => { $('#' + id + ' .lib-note').textContent = text; };
+
+  /* ---------------------------------------------------------------------
+     Build the stages: every Before scene is a copy of its After scene,
+     and every main button gets its slanted SVG shape (shown in SKAI style).
+     --------------------------------------------------------------------- */
+  $$('.scene[data-copy]').forEach(scene => {
+    scene.innerHTML = $('.stage.a .scene', scene.closest('.pair')).innerHTML;
+    $$('[id]', scene).forEach(el => { el.id = 'b-' + el.id; });
+  });
+  const SHAPE = '<svg class="btn-shape" viewBox="0 0 200 59" preserveAspectRatio="none" aria-hidden="true">' +
+    '<path class="edge" d="M14 9H200L186 59H0Z"/><path class="face" d="M14 0H200L186 50H0Z"/></svg>';
+  $$('.btn').forEach(b => b.insertAdjacentHTML('afterbegin', SHAPE));
+
+  /* Timer text. Each digit gets its own span; only .a gives the spans a fixed width. */
+  function renderTime(el, secs) {
+    const text = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
+    el.innerHTML = [...text].map(c => (c === ':' ? ':' : '<span class="digit">' + c + '</span>')).join('');
+  }
+  const digits = n => [...String(n)].map(c => '<span class="digit">' + c + '</span>').join('');
+  $$('.timer-n').forEach(el => renderTime(el, +el.dataset.secs));
+  $$('.score-live').forEach(el => { el.innerHTML = digits(240); });
+  $$('.score-n').forEach(el => { el.innerHTML = digits(120); });
+
+  /* ---------------------------------------------------------------------
+     Shared controls: pop-ups, icon buttons
+     --------------------------------------------------------------------- */
+  function setOpen(wrap, on) {
+    wrap.classList.toggle('open', on);
+    const ctl = wrap.matches('.hintwrap') ? $('.hintbtn', wrap) : $('.pausebtn', wrap.parentElement);
+    if (ctl) ctl.setAttribute('aria-expanded', String(on));
+  }
+  function toggleIcon(btn) {
+    const off = btn.classList.toggle('is-off');
+    btn.setAttribute('aria-pressed', String(!off));
+  }
+
+  document.addEventListener('click', e => {
+    const hint = e.target.closest('.hintbtn');
+    if (hint) return setOpen(hint.parentElement, !hint.parentElement.classList.contains('open'));
+
+    const pause = e.target.closest('.pausebtn');
+    if (pause) return setOpen($('.popwrap', pause.parentElement), true);
+
+    const close = e.target.closest('[data-close]');
+    if (close) {
+      const wrap = close.closest('.popwrap');
+      setOpen(wrap, false);
+      if (wrap.id === 'timeup') quiz.restartTimer();
+      return;
+    }
+
+    const icon = e.target.closest('.iconbtn');
+    if (icon) return toggleIcon(icon);
+  });
+
+  /* ---------------------------------------------------------------------
+     The quiz
+     --------------------------------------------------------------------- */
+  const TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const QUESTIONS = [
+    { q: 'Which planet is the hottest in our solar system?',
+      options: ['Mercury', 'Venus', 'Mars', 'Jupiter'], answer: 1,
+      hint: 'It isn’t the planet closest to the Sun. Think of thick, cloudy air.',
+      why: 'Venus’s thick air traps heat like a blanket.' },
+    { q: 'What do plants take in from the air to make their food?',
+      options: ['Oxygen', 'Carbon dioxide', 'Helium', 'Nitrogen'], answer: 1,
+      hint: 'It is the gas we breathe out.',
+      why: 'Plants turn carbon dioxide and sunlight into food.' },
+    { q: 'How many sides does a hexagon have?',
+      options: ['Five', 'Six', 'Seven', 'Eight'], answer: 1,
+      hint: 'A honeycomb cell is a hexagon. Count its walls.',
+      why: 'A hexagon has six sides, like a honeycomb cell.' },
+    { q: 'Which of these mammals can really fly?',
+      options: ['Penguin', 'Flying squirrel', 'Bat', 'Ostrich'], answer: 2,
+      hint: 'It sleeps hanging upside down.',
+      why: 'Bats are the only mammals that truly fly.' }
+  ];
+
+  const quiz = (() => {
+    const el = $('#quiz');
+    const opts = $('#quiz-opts'), fb = $('#quiz-fb'), badge = $('#quiz-badge');
+    const timerEl = $('#quiz-timer'), timeup = $('#timeup'), hintWrap = $('.hintwrap', el);
+    const state = { i: 0, left: 45, done: false, visible: true };
+    const detailsOn = () => el.classList.contains('a');
+
+    function show() {
+      const q = QUESTIONS[state.i];
+      $('#quiz-count').textContent = 'Question ' + (state.i + 1) + ' of ' + QUESTIONS.length;
+      $('#quiz-question').textContent = q.q;
+      $('#quiz-hint').textContent = q.hint;
+      opts.innerHTML = q.options.map((text, i) =>
+        '<button class="opt" type="button" data-enter="rise" data-i="' + i + '" style="--i:' + i + '">' +
+        '<span class="opt-key">' + 'ABCD'[i] + '</span><span class="opt-text">' + text + '</span>' +
+        '<span class="opt-mark">' + TICK + '<span class="nq">Not quite</span></span></button>').join('');
+      fb.textContent = '';
+      badge.classList.remove('show');
+      setOpen(hintWrap, false);
+      setOpen(timeup, false);
+      state.done = false;
+      restartTimer();
+      // restart the entrance animations; the answers stay tappable throughout
+      el.classList.remove('run');
+      void el.offsetWidth;
+      el.classList.add('run');
+    }
+    function restartTimer() {
+      state.left = 45;
+      renderTime(timerEl, state.left);
+    }
+
+    opts.addEventListener('click', e => {
+      const opt = e.target.closest('.opt');
+      if (!opt || state.done || opt.classList.contains('wrong')) return;
+      const q = QUESTIONS[state.i];
+      const ok = +opt.dataset.i === q.answer;
+      opt.classList.add(ok ? 'right' : 'wrong');
+      beep(ok);
+      if (ok) {
+        state.done = true;
+        badge.classList.add('show');
+        setOpen(hintWrap, false);
+      }
+      // With the details off, colour is the only feedback
+      fb.textContent = !detailsOn() ? '' : ok ? 'Yes! ' + q.why : 'Not quite. Try another answer.';
+    });
+
+    $('#quiz-next').addEventListener('click', () => {
+      state.i = (state.i + 1) % QUESTIONS.length;
+      show();
+    });
+
+    $('#details-switch').addEventListener('click', e => {
+      const on = e.currentTarget.getAttribute('aria-checked') !== 'true';
+      e.currentTarget.setAttribute('aria-checked', String(on));
+      $('#details-state').textContent = on ? 'on' : 'off';
+      el.classList.toggle('a', on);
+      el.classList.toggle('b', !on);
+      show();
+    });
+
+    new IntersectionObserver(entries => { state.visible = entries[0].isIntersecting; }).observe(el);
+    setInterval(() => {
+      if (!state.visible || document.hidden || state.done || state.left === 0) return;
+      state.left -= 1;
+      renderTime(timerEl, state.left);
+      if (state.left === 0) { setOpen(hintWrap, false); setOpen(timeup, true); }
+    }, 1000);
+
+    show();
+    return { restartTimer };
+  })();
+
+  /* Two short tones, only when the quiz sound button is on */
+  let audio;
+  function beep(ok) {
+    if ($('#quiz-sound').classList.contains('is-off')) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audio = audio || new Ctx();
+    (ok ? [523, 784] : [247]).forEach((freq, i) => {
+      const t = audio.currentTime + i * 0.12;
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + 0.22);
+    });
+  }
+
+  /* ---------------------------------------------------------------------
+     Menu: jump list, style switch, slow motion
+     --------------------------------------------------------------------- */
+  const jump = $('#jump'), jumpBtn = $('#jump-btn');
+  function setJump(on) {
+    jump.classList.toggle('open', on);
+    jumpBtn.setAttribute('aria-expanded', String(on));
+  }
+  jumpBtn.addEventListener('click', () => setJump(!jump.classList.contains('open')));
+  document.addEventListener('click', e => {
+    if (!jump.contains(e.target) || e.target.closest('.jump-panel a')) setJump(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && jump.classList.contains('open')) { setJump(false); jumpBtn.focus(); }
+  });
+  const links = $$('.jump-panel a');
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      $('#jump-current').textContent = $('h2', e.target).textContent;
+      links.forEach(a => a.setAttribute('aria-current', String(a.hash === '#' + e.target.id)));
+    });
+  }, { rootMargin: '-25% 0px -65% 0px' });
+  $$('section.detail').forEach(s => spy.observe(s));
+
+  $$('[data-set-style]').forEach(btn => btn.addEventListener('click', () => {
+    root.dataset.style = btn.dataset.setStyle;
+    $$('[data-set-style]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    tuneBalance();
+    vantaRestart();
+  }));
+
+  $('#slow-btn').addEventListener('click', e => {
+    const on = root.classList.toggle('slow');
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+  });
+
+  /* ---------------------------------------------------------------------
+     Copy buttons
+     --------------------------------------------------------------------- */
+  function copyFallback(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+  document.addEventListener('click', async e => {
+    const btn = e.target.closest('.copy');
+    if (!btn) return;
+    const src = $('.prompt, pre', btn.closest('.snip'));
+    const text = src.textContent.trim();
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); } catch (err) { ok = copyFallback(text); }
+    if (!ok) {                       // last resort: select the text so Ctrl+C works
+      const range = document.createRange();
+      range.selectNodeContents(src);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    btn.dataset.label = btn.dataset.label || btn.textContent;
+    btn.textContent = ok ? 'Copied' : 'Selected. Press Ctrl+C';
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1600);
+  });
+
+  /* ---------------------------------------------------------------------
+     Demos. PLAY[id] runs when a section's "Play both together" is pressed.
+     --------------------------------------------------------------------- */
+  const timers = {};
+  const later = (key, fn, ms) => { clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms); };
+
+  /* Hide what enters, then show it again so the entrance replays */
+  function replay(stages) {
+    stages.forEach(s => s.classList.remove('run'));
+    setTimeout(() => stages.forEach(s => s.classList.add('run')), 180);
+  }
+  /* Open both pop-ups, hold, then close both */
+  function openThenClose(key, wraps) {
+    wraps.forEach(w => setOpen(w, false));
+    later(key + '1', () => wraps.forEach(w => setOpen(w, true)), 60);
+    later(key + '2', () => wraps.forEach(w => setOpen(w, false)), 1300 + 280 * k());
+  }
+
+  /* Move a slider to its low end, its high end, then back, so both panels change together */
+  function sweep(key, input, lo, hi) {
+    if (sweep[key]) { cancelAnimationFrame(sweep[key].raf); input.value = sweep[key].home; }
+    const home = +input.value, step = +input.step, start = performance.now(), total = 2400 * k();
+    const stops = [home, lo, hi, home];
+    const job = sweep[key] = { home };
+    const set = v => { input.value = v; input.dispatchEvent(new Event('input')); };
+    (function frame(now) {
+      const p = Math.min(Math.max((now - start) / total, 0), 1) * 3, i = Math.min(Math.floor(p), 2);
+      // reduced motion: step between the stops instead of sliding
+      const t = p === 3 ? 1 : reduced() ? 0 : p - i;
+      const v = stops[i] + (stops[i + 1] - stops[i]) * t;
+      set(p === 3 ? home : Math.round(v / step) * step);
+      if (p < 3) job.raf = requestAnimationFrame(frame); else delete sweep[key];
+    })(start);
+  }
+
+  const PLAY = {
+    buttons(pair) {
+      $$('.btn', pair).forEach(b => b.classList.add('is-pressed'));
+      later('buttons', () => $$('.btn', pair).forEach(b => b.classList.remove('is-pressed')), 260 * k());
+    },
+    ease: pair => replay($$('.stage', pair)),
+    stagger: pair => replay($$('.stage', pair)),
+    zero: pair => replay($$('.stage', pair)),
+    origin: pair => openThenClose('origin', $$('.hintwrap', pair)),
+    exits: pair => openThenClose('exits', $$('.popwrap', pair)),
+    icons: pair => $$('.iconbtn', pair).forEach(toggleIcon),
+
+    corners: () => sweep('corners', $('#corner-gap'), 4, 24),
+    balance: () => sweep('balance-play', $('#balance-w'), 180, +$('#balance-w').max),
+    shadows(pair) {
+      $$('.lift-card', pair).forEach(c => {
+        c.classList.remove('lifting'); void c.offsetWidth; c.classList.add('lifting');
+      });
+    },
+
+    numbers(pair) {
+      const els = $$('.timer-n', pair), scores = $$('.score-live', pair);
+      const stopAt = Date.now() + 9000 * Math.min(k(), 2);
+      let secs = 120;
+      clearInterval(timers.numbers);
+      timers.numbers = setInterval(() => {
+        secs = secs > 0 ? secs - 1 : 120;
+        els.forEach(el => renderTime(el, secs));
+        scores.forEach(el => { el.innerHTML = digits(240 + 7 * (120 - secs)); });
+        if (Date.now() > stopAt) clearInterval(timers.numbers);
+      }, 110 * k());
+    },
+
+    feedback(pair) {
+      const stages = $$('.stage', pair);
+      stages.forEach(s => { $$('.opt', s).forEach(o => o.classList.remove('right', 'wrong')); $('.fb', s).textContent = ''; });
+      later('fb1', () => stages.forEach(s => answer($('[data-no]', s))), 300);
+      later('fb2', () => stages.forEach(s => answer($('[data-ok]', s))), 1300 + 340 * k());
+    }
+  };
+
+  /* Feedback demo: tap an answer yourself, or let Play do it */
+  function answer(opt) {
+    const stage = opt.closest('.stage');
+    const ok = opt.hasAttribute('data-ok');
+    opt.classList.remove('right', 'wrong');
+    void opt.offsetWidth;                         // lets the bounce or shake replay
+    opt.classList.add(ok ? 'right' : 'wrong');
+    $('.fb', stage).textContent = !stage.classList.contains('a') ? ''
+      : ok ? 'Yes! Venus’s thick air traps the heat.' : 'Not quite. Try another answer.';
+  }
+  $('#feedback').addEventListener('click', e => {
+    const opt = e.target.closest('.opt');
+    if (opt) answer(opt);
+  });
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-play]');
+    if (!btn) return;
+    const section = btn.closest('section');
+    if (PLAY[section.id]) PLAY[section.id]($('.pair', section), btn);
+  });
+
+  /* Nested corners: the slider changes the gap, the After corner follows it */
+  $('#corner-gap').addEventListener('input', e => {
+    const gap = +e.target.value;
+    $('#corners .pair').style.setProperty('--gap', gap + 'px');
+    $('#corner-out').textContent = gap + 'px';
+    $('#corner-sum').textContent = 'Inner corner 32 − ' + gap + ' = ' + (32 - gap) + 'px.';
+  });
+
+  /* Balanced headings: the slider sets the card width. On load, pick a width
+     where the default wrapping leaves one lonely word, so the pair differs. */
+  const balanceRange = $('#balance-w');
+  function setBalanceWidth(w) {
+    $('#balance .pair').style.setProperty('--qw', w + 'px');
+    $('#balance-out').textContent = w + 'px';
+  }
+  function tuneBalance() {
+    const pair = $('#balance .pair');
+    const card = $('#balance .b .qcard');
+    const textNode = $('#balance .b .question').firstChild;
+    const text = textNode.data;
+    const lastGap = text.lastIndexOf(' '), prevGap = text.lastIndexOf(' ', lastGap - 1);
+    const lastWord = document.createRange(), wordBefore = document.createRange();
+    lastWord.setStart(textNode, lastGap + 1); lastWord.setEnd(textNode, text.length);
+    wordBefore.setStart(textNode, prevGap + 1); wordBefore.setEnd(textNode, lastGap);
+
+    pair.style.setProperty('--qw', '9999px');
+    const max = Math.floor(card.getBoundingClientRect().width);
+    let best = max;
+    for (let w = max; w >= 180; w -= 2) {
+      pair.style.setProperty('--qw', w + 'px');
+      if (lastWord.getBoundingClientRect().top > wordBefore.getBoundingClientRect().top + 4) { best = w; break; }
+    }
+    balanceRange.max = max;
+    balanceRange.value = best;
+    setBalanceWidth(best);
+  }
+  balanceRange.addEventListener('input', e => setBalanceWidth(+e.target.value));
+  tuneBalance();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tuneBalance);
+  let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    later('balance', tuneBalance, 150);
+  });
+
+  /* ---------------------------------------------------------------------
+     Bonus 1: GSAP. Loads when its section is close to the screen.
+     --------------------------------------------------------------------- */
+  let winTimeline;
+  whileNear($('#gsap'), () => {
+    loadScript(LIBS.gsap).catch(() => note('gsap', 'GSAP did not load. Check the internet connection, then reload.'));
+  }, null, '600px 0px');
+
+  PLAY.gsap = async pair => {
+    const before = $('.stage.b', pair), after = $('.stage.a', pair);
+    let ready = true;
+    try { await loadScript(LIBS.gsap); note('gsap', ''); }
+    catch (err) { ready = false; note('gsap', 'GSAP did not load, so both sides appear at once.'); }
+
+    if (!ready) return replay([before, after]);
+
+    const win = $('.win', after), stars = $$('.star', after);
+    const title = $('.win-title', after), scoreRow = $('.win-score', after), scoreEl = $('.score-n', after);
+    if (winTimeline) winTimeline.kill();
+    gsap.set(win, { autoAlpha: 0 });
+    replay([before]);
+
+    later('gsap', () => {
+      const score = { n: 0 };
+      const showScore = () => {
+        scoreEl.innerHTML = digits(Math.round(score.n));
+      };
+      showScore();
+      gsap.set(win, { autoAlpha: 1 });
+      winTimeline = gsap.timeline();
+      if (reduced()) {
+        // reduced motion: fades only, no travel or spin
+        winTimeline
+          .fromTo([...stars, title, scoreRow], { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.1 })
+          .to(score, { n: 120, duration: 0.7, ease: 'power2.out', onUpdate: showScore }, '<');
+      } else {
+        winTimeline
+          .fromTo(stars, { scale: 0.4, y: -40, rotation: -40, opacity: 0 },
+                  { scale: 1, y: 0, rotation: 0, opacity: 1, duration: 0.5, stagger: 0.14, ease: 'back.out(2)' })
+          .fromTo(title, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'power3.out' }, '-=0.2')
+          .fromTo(scoreRow, { opacity: 0 }, { opacity: 1, duration: 0.25 }, '<')
+          .to(score, { n: 120, duration: 0.7, ease: 'power2.out', onUpdate: showScore }, '<');
+      }
+      winTimeline.timeScale(1 / k());
+    }, 180);
+  };
+
+  /* ---------------------------------------------------------------------
+     Bonus 2: Vanta. Runs only while its stage is on screen.
+     --------------------------------------------------------------------- */
+  const hasWebGL = (() => {
+    try {
+      const c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    } catch (err) { return false; }
+  })();
+  const vanta = { effect: null, near: false, wanted: true, job: 0 };
+
+  async function vantaSync() {
+    const job = ++vanta.job;
+    const allowed = vanta.wanted && !reduced() && hasWebGL;
+    $('#vanta-toggle').textContent = vanta.wanted ? 'Stop the background' : 'Start the background';
+    note('vanta', reduced() ? 'Reduced motion is on, so the background stays a flat colour.'
+      : !hasWebGL ? 'This device has no WebGL, so the background stays a flat colour.' : '');
+
+    if (!(allowed && vanta.near)) {
+      if (vanta.effect) { vanta.effect.destroy(); vanta.effect = null; }
+      return;
+    }
+    if (vanta.effect) return;
+    try {
+      await loadScript(LIBS.three);          // three.js first, then Vanta
+      await loadScript(LIBS.vanta);
+    } catch (err) {
+      return note('vanta', 'Vanta did not load. Check the internet connection, then reload.');
+    }
+    if (job !== vanta.job || vanta.effect) return;   // something changed while loading
+    const skai = root.dataset.style === 'skai';
+    try {
+      vanta.effect = window.VANTA.NET({
+        el: $('#vanta .stage.a .scene'),
+        THREE: window.THREE,
+        color: skai ? 0xFCA01B : 0x3557C5,
+        backgroundColor: skai ? 0x031F60 : 0xF3F4F6,
+        points: 8, maxDistance: 20, spacing: 16,
+        mouseControls: false, touchControls: false, gyroControls: false,
+        minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1
+      });
+    } catch (err) {
+      note('vanta', 'Vanta could not start on this device, so the background stays a flat colour.');
+    }
+  }
+  function vantaRestart() {
+    if (vanta.effect) { vanta.effect.destroy(); vanta.effect = null; }
+    vantaSync();
+  }
+  whileNear($('#vanta .stage.a'), () => { vanta.near = true; vantaSync(); }, () => { vanta.near = false; vantaSync(); }, '100px 0px');
+  PLAY.vanta = () => { vanta.wanted = !vanta.wanted; vantaSync(); };
+
+  /* ---------------------------------------------------------------------
+     Bonus 3: Lenis. Created near the screen, destroyed when far away.
+     --------------------------------------------------------------------- */
+  const smooth = { lenis: null, near: false };
+
+  async function lenisSync() {
+    if (!smooth.near || reduced()) {
+      if (smooth.lenis) { smooth.lenis.destroy(); smooth.lenis = null; }
+      note('lenis', reduced() ? 'Reduced motion is on, so Lenis is off and both sides jump.' : '');
+      return;
+    }
+    if (smooth.lenis) return;
+    try { await loadScript(LIBS.lenis); }
+    catch (err) { return note('lenis', 'Lenis did not load. Check the internet connection, then reload.'); }
+    if (smooth.lenis || !smooth.near || reduced()) return;
+    const wrapper = $('#lenis .stage.a .path');
+    smooth.lenis = new window.Lenis({ wrapper, content: $('ol', wrapper), autoRaf: true });
+  }
+  whileNear($('#lenis'), () => { smooth.near = true; lenisSync(); }, () => { smooth.near = false; lenisSync(); }, '400px 0px');
+
+  function jumpToStage(stage) {
+    const path = $('.path', stage);
+    const top = $('[data-stage="6"]', path).offsetTop - 12;
+    const useLenis = stage.classList.contains('a') && smooth.lenis;
+    const go = () => {
+      if (useLenis) smooth.lenis.scrollTo(top, { duration: 1 * k() });
+      else path.scrollTop = top;                       // the plain jump cut
+    };
+    if (Math.abs(path.scrollTop - top) < 4) {          // already there: start again from the top
+      if (useLenis) smooth.lenis.scrollTo(0, { immediate: true }); else path.scrollTop = 0;
+      setTimeout(go, 300);
+    } else go();
+  }
+  PLAY.lenis = pair => $$('.stage', pair).forEach(jumpToStage);
+  $('#lenis').addEventListener('click', e => {
+    const btn = e.target.closest('[data-jump]');
+    if (btn) jumpToStage(btn.closest('.stage'));
+  });
+
+  /* If the reduced-motion setting changes while the page is open */
+  const onReduceChange = () => { vantaSync(); lenisSync(); };
+  if (reduceMq.addEventListener) reduceMq.addEventListener('change', onReduceChange);
+})();
+</script>
+</body>
+</html>
